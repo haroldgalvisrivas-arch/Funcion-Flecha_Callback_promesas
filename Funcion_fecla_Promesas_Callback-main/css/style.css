@@ -1,0 +1,446 @@
+/* =====================================================================
+   TEMA ARCADE RETRO · VIDEOJUEGOS CLÁSICOS
+   Pantalla CRT, píxeles, menú de niveles, marcador de récords.
+   Compatible con index.html y todas las páginas de src/.
+   ===================================================================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap");
+
+/* ---------- 1. VARIABLES ---------- */
+:root {
+  --fondo: #0a0a24;         /* pantalla apagada */
+  --panel: #14143f;         /* ventanas de menú */
+  --panel-2: #1d1d5a;
+  --magenta: #ff2e88;
+  --cian: #19e6ff;
+  --moneda: #ffd23f;
+  --verde: #4dff7c;
+  --rojo: #ff4d4d;
+  --texto: #e9e9ff;
+  --sombra: #05051a;
+
+  --px: 4px;                /* tamaño de "píxel" */
+  --f-titulo: "Press Start 2P", "Courier New", monospace;
+  --f-texto: "VT323", "Courier New", monospace;
+}
+
+/* ---------- 2. BASE ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--fondo); }
+
+body {
+  counter-reset: nivel;
+  max-width: 880px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 40px 20px 70px;
+  font-family: var(--f-texto);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--texto);
+  /* Cuadrícula de píxeles tipo pantalla de fondo de juego */
+  background:
+    linear-gradient(rgba(25, 230, 255, .06) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, rgba(25, 230, 255, .06) 1px, transparent 1px) 0 0 / 32px 32px,
+    radial-gradient(ellipse at 50% 0%, #2a1a6e, transparent 60%),
+    var(--fondo);
+  background-attachment: fixed;
+  image-rendering: pixelated;
+}
+
+::selection { background: var(--moneda); color: var(--sombra); }
+
+/* Efecto CRT: líneas de escaneo y viñeta sobre toda la pantalla */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .22) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, .55) 100%);
+}
+
+a { color: var(--cian); }
+p { margin: 0 0 12px; }
+
+/* ---------- 3. MENÚ ---------- */
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 32px;
+  padding: 16px;
+  background: var(--panel);
+  /* Borde pixelado hecho con sombras escalonadas */
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--cian),
+    0 var(--px) 0 0 var(--cian),
+    calc(var(--px) * -1) 0 0 0 var(--cian),
+    var(--px) 0 0 0 var(--cian),
+    0 calc(var(--px) * 3) 0 0 var(--sombra);
+}
+
+nav a {
+  display: inline-block;
+  padding: 10px 16px;
+  font-family: var(--f-titulo);
+  font-size: .7rem;
+  line-height: 1.4;
+  text-decoration: none;
+  color: var(--texto);
+  background: var(--panel-2);
+  box-shadow:
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 rgba(0, 0, 0, .45),
+    inset var(--px) var(--px) 0 0 rgba(255, 255, 255, .18);
+}
+nav a:hover,
+nav a:focus-visible {
+  outline: none;
+  color: var(--sombra);
+  background: var(--moneda);
+}
+/* Cursor de selección ▶ que aparece en el enlace activo */
+nav a:hover::before,
+nav a:focus-visible::before {
+  content: "\25B6\00a0";
+}
+nav a:active { transform: translate(var(--px), var(--px)); }
+
+/* Index (sin section ni h1): pantalla de inicio con menú de niveles */
+body:not(:has(section, h1)) {
+  padding-top: 60px;
+}
+body:not(:has(section, h1))::before {
+  content: "PROMESAS Y CALLBACKS";
+  display: block;
+  margin-bottom: 18px;
+  text-align: center;
+  font-family: var(--f-titulo);
+  font-size: clamp(1.1rem, 5vw, 2.1rem);
+  line-height: 1.5;
+  color: var(--moneda);
+  text-shadow:
+    4px 4px 0 var(--magenta),
+    8px 8px 0 var(--sombra);
+}
+body:not(:has(section, h1))::after {
+  content: "INSERTA MONEDA";
+  display: block;
+  margin-top: 36px;
+  text-align: center;
+  font-family: var(--f-titulo);
+  font-size: .8rem;
+  color: var(--verde);
+  animation: parpadeo 1s steps(1) infinite;   /* único movimiento en la pantalla de inicio */
+}
+body:not(:has(section, h1)) nav {
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  counter-reset: etapa;
+}
+body:not(:has(section, h1)) nav a {
+  counter-increment: etapa;
+  padding: 14px 18px;
+  font-size: .8rem;
+}
+body:not(:has(section, h1)) nav a::after {
+  content: "  NIVEL " counter(etapa);
+  float: right;
+  color: var(--moneda);
+}
+body:not(:has(section, h1)) nav a:hover::after,
+body:not(:has(section, h1)) nav a:focus-visible::after { color: var(--sombra); }
+
+/* ---------- 4. TÍTULOS ---------- */
+h1 {
+  margin: 8px 0 28px;
+  font-family: var(--f-titulo);
+  font-weight: 400;
+  font-size: clamp(1rem, 4.5vw, 1.7rem);
+  line-height: 1.6;
+  color: var(--moneda);
+  text-shadow: 3px 3px 0 var(--magenta), 6px 6px 0 var(--sombra);
+}
+/* Barra de vida decorativa bajo el título principal */
+h1::after {
+  content: "";
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 14px;
+  margin-top: 14px;
+  background:
+    repeating-linear-gradient(90deg, var(--verde) 0 12px, transparent 12px 16px);
+  box-shadow: 0 0 0 3px var(--texto), 0 0 0 6px var(--sombra);
+}
+
+h2 {
+  counter-increment: nivel;
+  margin: 0 0 22px;
+  font-family: var(--f-titulo);
+  font-weight: 400;
+  font-size: clamp(.8rem, 3vw, 1.05rem);
+  line-height: 1.7;
+  color: var(--cian);
+}
+h2::before {
+  content: "NIVEL " counter(nivel);
+  display: inline-block;
+  margin-right: 12px;
+  padding: 4px 8px;
+  font-size: .75em;
+  color: var(--sombra);
+  background: var(--moneda);
+}
+
+/* ---------- 5. SECCIONES = VENTANAS DE JUEGO ---------- */
+section,
+body > form {
+  margin: 0 0 40px;
+  padding: 28px 24px 24px;
+  background: var(--panel);
+  box-shadow:
+    0 calc(var(--px) * -1) 0 0 var(--magenta),
+    0 var(--px) 0 0 var(--magenta),
+    calc(var(--px) * -1) 0 0 0 var(--magenta),
+    var(--px) 0 0 0 var(--magenta),
+    var(--px) calc(var(--px) * 3) 0 0 var(--sombra);
+}
+
+/* ---------- 6. FORMULARIOS ---------- */
+form .campo { margin-bottom: 16px; }
+
+label {
+  display: block;
+  margin: 14px 0 6px;
+  font-family: var(--f-titulo);
+  font-size: .65rem;
+  line-height: 1.6;
+  color: var(--verde);
+}
+
+input[type="text"],
+input[type="number"],
+input[type="email"],
+select,
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-family: var(--f-texto);
+  font-size: 1.5rem;
+  color: var(--verde);
+  caret-color: var(--moneda);
+  background: var(--sombra);
+  border: 0;
+  border-radius: 0;
+  /* Hueco "hundido" como en las pantallas de ingreso de nombre */
+  box-shadow:
+    0 0 0 var(--px) var(--texto),
+    inset var(--px) var(--px) 0 0 rgba(0, 0, 0, .8);
+}
+input::placeholder, textarea::placeholder { color: #5a5aa8; }
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  box-shadow:
+    0 0 0 var(--px) var(--moneda),
+    inset var(--px) var(--px) 0 0 rgba(0, 0, 0, .8);
+}
+
+select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 44px;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h16v4h-4v4H8v4H8V8H4V4H0z' fill='%23ffd23f'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+select option { background: var(--sombra); color: var(--verde); }
+textarea { resize: vertical; min-height: 72px; }
+
+.radios { display: flex; flex-wrap: wrap; gap: 14px; }
+.radios label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 8px 12px;
+  color: var(--texto);
+  cursor: pointer;
+  background: var(--panel-2);
+}
+.radios label:has(input:checked) { color: var(--sombra); background: var(--moneda); }
+.radios input { width: auto; accent-color: var(--magenta); transform: scale(1.4); }
+
+/* Errores: aviso de peligro */
+small {
+  display: block;
+  margin-top: 8px;
+  padding: 6px 10px;
+  font-size: 1.3rem;
+  color: var(--sombra);
+  background: var(--rojo);
+}
+small:empty { display: none; }
+small:not(:empty)::before { content: "\00A1ERROR! "; font-family: var(--f-titulo); font-size: .65rem; }
+
+/* ---------- 7. BOTONES ---------- */
+button,
+input[type="submit"] {
+  margin: 16px 12px 0 0;
+  padding: 14px 20px;
+  font-family: var(--f-titulo);
+  font-size: .7rem;
+  line-height: 1.4;
+  color: var(--sombra);
+  cursor: pointer;
+  background: var(--magenta);
+  border: 0;
+  border-radius: 0;
+  box-shadow:
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 0 rgba(0, 0, 0, .35),
+    inset var(--px) var(--px) 0 0 rgba(255, 255, 255, .35),
+    0 var(--px) 0 0 var(--sombra),
+    0 calc(var(--px) * 2) 0 0 var(--sombra);
+}
+button:hover,
+input[type="submit"]:hover { background: #ff6fa8; }
+button:active,
+input[type="submit"]:active {
+  transform: translateY(var(--px));
+  box-shadow:
+    inset var(--px) var(--px) 0 0 rgba(0, 0, 0, .4),
+    0 var(--px) 0 0 var(--sombra);
+}
+button:focus-visible,
+input[type="submit"]:focus-visible { outline: var(--px) solid var(--moneda); outline-offset: var(--px); }
+
+#btnLimpiarTodo,
+button[type="button"] { background: var(--cian); }
+#btnConfirmar { background: var(--moneda); }
+
+/* ---------- 8. RESULTADOS = CUADRO DE DIÁLOGO ---------- */
+#resultadoCallback,
+#resultadoCallback2,
+#estadoPedido,
+#mensajeInventario,
+#estadoSistema {
+  margin-top: 24px;
+  padding: 18px 20px;
+  color: var(--texto);
+  background: var(--sombra);
+  box-shadow:
+    0 0 0 var(--px) var(--texto),
+    0 0 0 calc(var(--px) * 2) var(--sombra),
+    0 0 0 calc(var(--px) * 3) var(--cian);
+}
+#resultadoCallback:empty,
+#resultadoCallback2:empty,
+#estadoPedido:empty,
+#mensajeInventario:empty,
+#estadoSistema:empty { display: none; }
+
+/* Triangulito de "continuar" al final del diálogo */
+#resultadoCallback::after,
+#resultadoCallback2::after,
+#estadoPedido::after,
+#mensajeInventario::after,
+#estadoSistema::after {
+  content: "\25BC";
+  display: block;
+  text-align: right;
+  color: var(--moneda);
+}
+
+/* ---------- 9. LISTA = INVENTARIO ---------- */
+ul#listaProductos {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+ul#listaProductos li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--panel-2);
+  box-shadow: inset var(--px) 0 0 0 var(--verde);
+}
+ul#listaProductos li::before {
+  content: "\25A0";      /* ranura de inventario */
+  color: var(--moneda);
+}
+ul#listaProductos li:hover { color: var(--sombra); background: var(--verde); }
+ul#listaProductos li:hover::before { color: var(--sombra); }
+
+/* ---------- 10. TABLA = TABLA DE RÉCORDS ---------- */
+table {
+  width: 100%;
+  margin-top: 24px;
+  border-collapse: collapse;
+  background: var(--sombra);
+  box-shadow: 0 0 0 var(--px) var(--cian);
+}
+thead th {
+  padding: 12px 10px;
+  text-align: left;
+  font-family: var(--f-titulo);
+  font-weight: 400;
+  font-size: .6rem;
+  line-height: 1.5;
+  color: var(--moneda);
+  background: var(--panel-2);
+  border-bottom: var(--px) solid var(--cian);
+}
+td {
+  padding: 8px 10px;
+  border-bottom: 2px dashed rgba(233, 233, 255, .2);
+}
+tbody tr:nth-child(odd) { background: rgba(255, 255, 255, .03); }
+tbody tr:hover { color: var(--sombra); background: var(--moneda); }
+tbody tr:last-child td { border-bottom: 0; }
+
+td button {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: .55rem;
+  background: var(--rojo);
+}
+
+#contador {
+  display: inline-block;
+  min-width: 2ch;
+  padding: 2px 6px;
+  text-align: center;
+  color: var(--sombra);
+  background: var(--verde);
+}
+
+/* ---------- 11. ANIMACIÓN ---------- */
+@keyframes parpadeo {
+  50% { opacity: 0; }
+}
+
+/* ---------- 12. RESPONSIVE ---------- */
+@media (max-width: 640px) {
+  body { padding: 28px 12px 60px; font-size: 1.35rem; }
+  section, body > form { padding: 22px 14px 18px; }
+  nav a { flex: 1 1 100%; }
+  button, input[type="submit"] { width: 100%; margin-right: 0; }
+  td button { width: auto; }
+  table { display: block; overflow-x: auto; white-space: nowrap; }
+}
+
+/* ---------- 13. ACCESIBILIDAD ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
